@@ -18,17 +18,6 @@ type OpenerService interface {
 	// The remoteArg and localArg will be available in the
 	// remote and local args.
 	AddChannel(AddChannelArgs) int
-
-	// Go will run the func on the background thread. Closer
-	// will be closed when the service ends, and the func
-	// should check the closed state and return when closed.
-	// TODO: I think this can be deprecated, and just use AddChannel.
-	Go(func(), Closer)
-
-	// SendLocalFunc answers the function used to send the
-	// task to the local thread. Some apps might need to replace
-	// this with something appropriate to the UI system.
-	SendLocalFunc() SendLocalFunc
 }
 
 type AddChannelArgs struct {
@@ -84,16 +73,6 @@ type openerService struct {
 func (s *openerService) AddChannel(args AddChannelArgs) int {
 	panicService(s.s, "opener")
 	return s.s.doAddChannel(args)
-}
-
-func (s *openerService) Go(fn func(), closer Closer) {
-	panicService(s.s, "opener")
-	s.s.doGo(fn, closer)
-}
-
-func (s *openerService) SendLocalFunc() SendLocalFunc {
-	panicService(s.s, "opener")
-	return s.s.doSendLocalFunc()
 }
 
 func (s *openerService) BuildFinished() {

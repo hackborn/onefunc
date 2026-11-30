@@ -89,23 +89,6 @@ func (s *service) doAddChannel(args AddChannelArgs) int {
 	return id
 }
 
-func (s *service) doGo(fn func(), c Closer) {
-	if s.c != nil && fn != nil && c != nil {
-		s.closers = append(s.closers, c)
-		s.wg.Go(fn)
-	}
-}
-
-func (s *service) doSendLocalFunc() SendLocalFunc {
-	return func(rt RunningTask) {
-		if s.runLocalFn == nil {
-			s.pushHandled(rt)
-		} else {
-			s.runLocalFn(rt.task, s.localArgs)
-		}
-	}
-}
-
 func (s *service) Run(task Task) TaskInfo {
 	// Required will be applied to everything wrapped by
 	// the required; if the required is wrapped in something,

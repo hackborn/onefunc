@@ -58,6 +58,10 @@ type RemoteArgs struct {
 	data []any
 }
 
+func (a RemoteArgs) GetCancel() sync.CancelChecker {
+	return a.cancel
+}
+
 func (a RemoteArgs) IsCancelled() bool {
 	if a.cancel == nil {
 		return false
@@ -70,6 +74,8 @@ func (a RemoteArgs) IsCancelled() bool {
 func (a RemoteArgs) Stream(t Task) {
 	if a.streamingFn != nil {
 		a.streamingFn(RunningTask{task: t, cancel: a.cancel})
+	} else {
+		fmt.Println("background.RemoteArgs streaming not available")
 	}
 }
 
