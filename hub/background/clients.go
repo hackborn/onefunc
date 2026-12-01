@@ -25,17 +25,22 @@ type AddChannelArgs struct {
 	RemoteData any
 	// LocalData will be available from LocalArgs.Get.
 	LocalData any
-	// Max will cause the worker threads to dynamically
-	// scale, from 0 to max.
-	// TODO: Unimplemented.
-	//Max int
 }
 
 // ConfigService is only available during the build stage. It lets
 // clients pass in data to the service.
 type ConfigService interface {
+	// SetRunLocalFunc replaces how the task is sent to be run
+	// locally. By default, the task is queued up and executed
+	// when Update() is called on the background service, but some
+	// UI frameworks don't work well with this system, so you can
+	// intercept this operation and handle the task yourself,
+	// sending it to the main thread through whatever mechanism
+	// your UI framework supports.
 	SetRunLocalFunc(RunLocalFunc)
-	SetLocalData(any)
+	// AddLocalData lets clients provide data that will be available
+	// from LocalArgs.Get.
+	AddLocalData(any)
 }
 
 type Closer interface {
@@ -89,10 +94,10 @@ func (s *configService) BuildFinished() {
 
 func (s *configService) SetRunLocalFunc(fn RunLocalFunc) {
 	panicService(s.s, "config")
-	s.s.runLocalFn = fn
+	s.s.setRunLocalFunc(fn)
 }
 
-func (s *configService) SetLocalData(d any) {
+func (s *configService) AddLocalData(d any) {
 	panicService(s.s, "config")
 	s.s.localArgs.data = append(s.s.localArgs.data, d)
 }

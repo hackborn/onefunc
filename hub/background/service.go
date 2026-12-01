@@ -16,6 +16,7 @@ func newService(settings cfg.Settings) *service {
 		endUpdateFn:   defaultUpdateFunc,
 		runTaskFn:     defaultRunLocalFunc,
 	}
+	s.streamingFn = s.pushStreaming
 	closer := NewChannelCloser[RunningTask](c)
 	s.closers = append(s.closers, closer)
 	workers := 4
@@ -53,6 +54,8 @@ type service struct {
 	// some libraries have their own method for running in the main
 	// thread and discourage the existence of an Update() loop.
 	runLocalFn RunLocalFunc
+	// streamingFn is used to run the local func when doing streaming.
+	streamingFn taskHandlerFunc
 
 	l         sync.Locker
 	handled   []RunningTask
@@ -156,9 +159,19 @@ func (s *service) runRequired(tasks []*requiredTask) {
 	}
 }
 
+func (s *service) setRunLocalFunc(fn RunLocalFunc) {
+	s.runLocalFn = fn
+	// Also need to replace the streaming func.
+	s.streamingFn = func(t RunningTask) {
+		if !t.IsCancelled() {
+			fn(t.task, s.localArgs)
+		}
+	}
+}
+
 func (s *service) loop(c <-chan RunningTask, closer Closer, remoteData any) {
 	// Universal arg params
-	args := RemoteArgs{streamingFn: s.pushStreaming}
+	args := RemoteArgs{streamingFn: s.streamingFn}
 	if remoteData != nil {
 		args.data = append(args.data, remoteData)
 	}

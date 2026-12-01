@@ -19,24 +19,26 @@ func (c *Cancel) IsCancelled() bool {
 	return c.b.Load() == true
 }
 
-type CancelChecker interface {
+// Canceler is used to check if a Cancel has been cancelled.
+type Canceler interface {
 	IsCancelled() bool
 }
 
-func ChainCancelChecker(a, b CancelChecker) CancelChecker {
-	return &checkerChain{a: a, b: b}
+// Cancelers is used to combine multiple Cancelers.
+// If anyone is canceled, the entire chain is canceled.
+func Cancelers(all ...Canceler) Canceler {
+	return &cancelerChain{all: all}
 }
 
-type checkerChain struct {
-	a, b CancelChecker
+type cancelerChain struct {
+	all []Canceler
 }
 
-func (c *checkerChain) IsCancelled() bool {
-	if c.a != nil && c.a.IsCancelled() {
-		return true
-	}
-	if c.b != nil && c.b.IsCancelled() {
-		return true
+func (c *cancelerChain) IsCancelled() bool {
+	for _, it := range c.all {
+		if it != nil && it.IsCancelled() {
+			return true
+		}
 	}
 	return false
 }

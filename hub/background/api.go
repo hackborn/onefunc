@@ -58,7 +58,7 @@ type RemoteArgs struct {
 	data []any
 }
 
-func (a RemoteArgs) GetCancel() sync.CancelChecker {
+func (a RemoteArgs) GetCancel() sync.Canceler {
 	return a.cancel
 }
 
@@ -113,10 +113,6 @@ type TaskInfo struct {
 type RunningTask struct {
 	task   Task
 	cancel *sync.Cancel
-}
-
-func NewRunningTask(task Task, cancel *sync.Cancel) RunningTask {
-	return RunningTask{task: task, cancel: cancel}
 }
 
 // WithTask answers the myself with my task replaced, but my cancel intact.
