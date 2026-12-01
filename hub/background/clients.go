@@ -25,6 +25,8 @@ type AddChannelArgs struct {
 	RemoteData any
 	// LocalData will be available from LocalArgs.Get.
 	LocalData any
+	// By default a single thread is added, but clients can request more.
+	count int
 }
 
 // ConfigService is only available during the build stage. It lets

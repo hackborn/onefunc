@@ -9,34 +9,26 @@ import (
 )
 
 func newService(settings cfg.Settings) *service {
-	c := make(chan RunningTask, 512)
-	l := sync.Mutex{}
-	s := &service{c: c, l: &l,
+	s := &service{l: &sync.Mutex{},
 		startUpdateFn: defaultUpdateFunc,
 		endUpdateFn:   defaultUpdateFunc,
 		runTaskFn:     defaultRunLocalFunc,
 	}
 	s.streamingFn = s.pushStreaming
-	closer := NewChannelCloser[RunningTask](c)
-	s.closers = append(s.closers, closer)
 	workers := 4
+	s.doAddChannel(AddChannelArgs{count: workers})
 	if settings.MustBool("debug/log", false) {
 		timer := &debugTimer{}
 		s.startUpdateFn = timer.startUpdate
 		s.endUpdateFn = timer.endUpdate
 		s.runTaskFn = timer.runLocal
 	}
-	for range workers {
-		s.wg.Go(func() {
-			s.loop(s.c, closer, nil)
-		})
-	}
 	return s
 }
 
 type service struct {
-	closers      []Closer
-	c            chan RunningTask
+	// There is always a channel 0, and it is always the
+	// main channel.
 	channels     []channel
 	wg           sync.WaitGroup
 	required     []*requiredTask
@@ -70,9 +62,8 @@ type service struct {
 // Closing shuts down before the official Close(), because
 // other services might rely on the background service.
 func (s *service) Closing(hub.Services) {
-	s.cancelAll()
-	for _, closer := range s.closers {
-		closer.Close()
+	for _, channel := range s.channels {
+		channel.closer.Close()
 	}
 	s.wg.Wait()
 	s.runRequired(s.required)
@@ -83,12 +74,15 @@ func (s *service) doAddChannel(args AddChannelArgs) int {
 	c := channel{c: make(chan RunningTask, 512),
 		localArgs: args.LocalData,
 	}
+	c.closer = NewChannelCloser[RunningTask](c.c)
 	s.channels = append(s.channels, c)
-	closer := NewChannelCloser[RunningTask](c.c)
-	s.closers = append(s.closers, closer)
-	s.wg.Go(func() {
-		s.loop(c.c, closer, args.RemoteData)
-	})
+	count := max(1, args.count)
+	count = min(8, count)
+	for range count {
+		s.wg.Go(func() {
+			s.loop(c.c, c.closer, args.RemoteData)
+		})
+	}
 	return id
 }
 
@@ -102,7 +96,10 @@ func (s *service) Run(task Task) TaskInfo {
 		s.required = append(s.required, r)
 	}
 	info := TaskInfo{Cancel: &sync.Cancel{}}
-	s.c <- RunningTask{task: task, cancel: info.Cancel}
+	channel := s.channels[0]
+	channel.c <- RunningTask{task: task,
+		cancel: sync.Cancelers(info.Cancel, channel.canceler),
+	}
 	return info
 }
 
@@ -120,7 +117,10 @@ func (s *service) RunOn(task Task, workerGroup int) TaskInfo {
 		s.required = append(s.required, r)
 	}
 	info := TaskInfo{Cancel: &sync.Cancel{}}
-	s.channels[workerGroup].c <- RunningTask{task: task, cancel: info.Cancel}
+	channel := s.channels[workerGroup]
+	channel.c <- RunningTask{task: task,
+		cancel: sync.Cancelers(info.Cancel, channel.canceler),
+	}
 	return info
 }
 
@@ -233,28 +233,24 @@ func (s *service) popStreaming(replace []RunningTask) []RunningTask {
 }
 
 // ---------------------------------------------------------
-// CANCELLING
-
-func (s *service) cancelAll() {
-	defer sync.Lock(s.l).Unlock()
-	s.cancelEntries(s.handled)
-	s.cancelEntries(s.streaming)
-}
-
-func (s *service) cancelEntries(entries []RunningTask) {
-	for _, e := range entries {
-		if e.cancel != nil {
-			e.cancel.Cancel()
-		}
-	}
-}
-
-// ---------------------------------------------------------
 // CHANNELS
 
 type channel struct {
 	c         chan RunningTask
 	localArgs any
+	closer    Closer
+	canceler  sync.Canceler
+}
+
+// ---------------------------------------------------------
+// CANCELING
+
+type closeCanceler struct {
+	closer Closer
+}
+
+func (w *closeCanceler) IsCancelled() bool {
+	return w.closer.IsClosed()
 }
 
 // ---------------------------------------------------------

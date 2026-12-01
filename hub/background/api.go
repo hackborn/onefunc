@@ -49,7 +49,7 @@ type Task interface {
 
 type RemoteArgs struct {
 	// cancel is an optional cancel token.
-	cancel *sync.Cancel
+	cancel sync.Canceler
 
 	// streamingFn handles sending tasks to the main thread.
 	streamingFn taskHandlerFunc
@@ -112,7 +112,7 @@ type TaskInfo struct {
 // run-local system.
 type RunningTask struct {
 	task   Task
-	cancel *sync.Cancel
+	cancel sync.Canceler
 }
 
 // WithTask answers the myself with my task replaced, but my cancel intact.
