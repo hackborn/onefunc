@@ -80,7 +80,17 @@ func (s *service) doAddChannel(args AddChannelArgs) int {
 	count = min(8, count)
 	for range count {
 		s.wg.Go(func() {
-			s.loop(c.c, c.closer, args.RemoteData)
+			data := []any{}
+			if args.SharedRemoteData != nil {
+				data = append(data, args.SharedRemoteData)
+			}
+			if args.ThreadRemoteData != nil {
+				if td := args.ThreadRemoteData(); td != nil {
+					data = append(data, td)
+				}
+			}
+
+			s.loop(c.c, c.closer, data)
 		})
 	}
 	return id
@@ -169,12 +179,9 @@ func (s *service) setRunLocalFunc(fn RunLocalFunc) {
 	}
 }
 
-func (s *service) loop(c <-chan RunningTask, closer Closer, remoteData any) {
-	// Universal arg params
-	args := RemoteArgs{streamingFn: s.streamingFn}
-	if remoteData != nil {
-		args.data = append(args.data, remoteData)
-	}
+func (s *service) loop(c <-chan RunningTask, closer Closer, remoteData []any) {
+	// Per-thread arg params
+	args := RemoteArgs{streamingFn: s.streamingFn, data: remoteData}
 
 	for {
 		task, more := <-c
@@ -236,7 +243,9 @@ func (s *service) popStreaming(replace []RunningTask) []RunningTask {
 // CHANNELS
 
 type channel struct {
-	c         chan RunningTask
+	c chan RunningTask
+	// TODO: I think this isn't actually used? I don't think
+	// it makes it to the actual localargs?
 	localArgs any
 	closer    Closer
 	canceler  sync.Canceler

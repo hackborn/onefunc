@@ -26,7 +26,7 @@ func Get[T any](_s Services, name string) (T, error) {
 		return t, fmt.Errorf("No service named %v", name)
 	} else if service, ok := s.(T); !ok {
 		var t T
-		return t, fmt.Errorf("Service named %v is not type %T", name, t)
+		return t, fmt.Errorf("Service named %v is wrong type %T", name, s)
 	} else {
 		return service, nil
 	}

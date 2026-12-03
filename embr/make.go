@@ -1,17 +1,30 @@
 package embr
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 )
 
 func Make(width, height int, layers ...LayerFx) (*image.NRGBA, error) {
-	datafx, err := setup(width, height, layers)
-	if err != nil {
-		return nil, err
-	}
 	bounds := image.Rect(0, 0, width, height)
 	img := image.NewNRGBA(bounds)
+	if err := MakeOn(img, layers...); err != nil {
+		return nil, err
+	}
+	return img, nil
+}
+
+func MakeOn(img *image.NRGBA, layers ...LayerFx) error {
+	if img == nil {
+		return fmt.Errorf("Missing image")
+	}
+	bounds := img.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	datafx, err := setup(width, height, layers)
+	if err != nil {
+		return err
+	}
 	pa := PixelArgs{}
 	for pa.Y = range height {
 		for pa.X = range width {
@@ -24,7 +37,7 @@ func Make(width, height int, layers ...LayerFx) (*image.NRGBA, error) {
 			img.SetNRGBA(pa.X, pa.Y, pa.Color)
 		}
 	}
-	return img, nil
+	return nil
 }
 
 func MakeRGBA(width, height int, layers ...LayerFx) (*image.RGBA, error) {
