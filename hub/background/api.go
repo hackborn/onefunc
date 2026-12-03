@@ -30,10 +30,10 @@ func Required(t Task) Task {
 }
 
 type Service interface {
-	Run(Task) TaskInfo
+	Run(Task, ...Option) TaskInfo
 	// Run on a specific group, as defined by the settings.
 	// If the group doesn't exist then run on the default 0 group.
-	RunOn(t Task, workerGroup int) TaskInfo
+	RunOn(t Task, workerGroup int, options ...Option) TaskInfo
 }
 
 // Task defines a single background task.

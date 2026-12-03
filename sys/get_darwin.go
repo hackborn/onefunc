@@ -99,7 +99,7 @@ func get(keys ...string) (Info, error) {
 		case Dpi:
 			size := C.getScreenDpi()
 			if size.width == 0 || size.height == 0 {
-				errs = append(errs, fmt.Errorf("platform.Get(Dpi): Invalid response"))
+				errs = append(errs, fmt.Errorf("sys.Get(Dpi): Invalid response"))
 			}
 			info.Dpi = geo.Pt(float64(size.width), float64(size.height))
 		case HardwareModel:
@@ -110,7 +110,7 @@ func get(keys ...string) (Info, error) {
 			scale := float64(C.getScreenBackingScale())
 			info.Scale = scale
 		default:
-			errs = append(errs, fmt.Errorf("platform.Get: Unknown key \"%v\"", key))
+			errs = append(errs, fmt.Errorf("sys.Get: Unknown key \"%v\"", key))
 		}
 	}
 	return info, errors.Join(errs...)
@@ -119,18 +119,18 @@ func get(keys ...string) (Info, error) {
 func makeAppDataPath() (Info, error) {
 	info := Info{}
 	if appName == "" {
-		return info, fmt.Errorf("platform.Get: Missing app name, must first Set(SetAppName)")
+		return info, fmt.Errorf("sys.Get: Missing app name, must first Set(SetAppName)")
 	}
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return info, fmt.Errorf("platform.Get: %w", err)
+		return info, fmt.Errorf("sys.Get: %w", err)
 	}
 
 	// -- APP PATH
 	appPath := filepath.Join(homeDir, "Library", "Application Support", appName)
 	err = os.Mkdir(appPath, 0700)
 	if err != nil && !os.IsExist(err) {
-		return info, fmt.Errorf("platform.Get: %w", err)
+		return info, fmt.Errorf("sys.Get: %w", err)
 	}
 	info.AppPath = appPath
 
@@ -144,7 +144,7 @@ func makeAppDataPath() (Info, error) {
 	appCachePath := filepath.Join(homeDir, "Library", "Application Support", appName, "cache")
 	err = os.Mkdir(appCachePath, 0700)
 	if err != nil && !os.IsExist(err) {
-		return info, fmt.Errorf("platform.Get: %w", err)
+		return info, fmt.Errorf("sys.Get: %w", err)
 	}
 	info.AppCachePath = appCachePath
 

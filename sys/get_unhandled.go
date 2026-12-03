@@ -8,5 +8,5 @@ import (
 )
 
 func get(...string) (Info, error) {
-	return Info{}, fmt.Errorf("platform.Get() unimplemented for %v", runtime.GOOS)
+	return Info{}, fmt.Errorf("sys.Get() unimplemented for %v", runtime.GOOS)
 }

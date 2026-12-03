@@ -83,14 +83,14 @@ func get(keys ...string) (Info, error) {
 		case Dpi:
 			size := C.getScreenDpi()
 			if size.width == 0 || size.height == 0 {
-				errs = append(errs, fmt.Errorf("platform.Get(Dpi): Invalid response"))
+				errs = append(errs, fmt.Errorf("sys.Get(Dpi): Invalid response"))
 			}
 			info.Dpi = geo.Pt(float64(size.width), float64(size.height))
 		case Scale:
 			scale := float64(C.getScreenBackingScale())
 			info.Scale = scale
 		default:
-			errs = append(errs, fmt.Errorf("platform.Get: Unknown key \"%v\"", key))
+			errs = append(errs, fmt.Errorf("sys.Get: Unknown key \"%v\"", key))
 		}
 	}
 	return info, errors.Join(errs...)
@@ -108,13 +108,13 @@ func makeAppDataPath() (Info, error) {
 	// Not a requirement for iOS. Possibly should
 	// enforce it for consistency?
 	//	if appName == "" {
-	//		return info, fmt.Errorf("platform.Get: Missing app name, must first Set(SetAppName)")
+	//		return info, fmt.Errorf("sys.Get: Missing app name, must first Set(SetAppName)")
 	//	}
 	// homeDir should be "." on iOS. Note that the full path
 	// to this location is available at os.Getenv("HOME").
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return info, fmt.Errorf("platform.Get: %w", err)
+		return info, fmt.Errorf("sys.Get: %w", err)
 	}
 
 	// -- APP PATH
@@ -123,14 +123,14 @@ func makeAppDataPath() (Info, error) {
 	// -- APP DOCUMENTS PATH
 	appDocsPath := filepath.Join(homeDir, "Documents")
 	if _, err := os.Stat(appDocsPath); os.IsNotExist(err) {
-		return info, fmt.Errorf("platform.Get: AppDocumentsPath err %w", err)
+		return info, fmt.Errorf("sys.Get: AppDocumentsPath err %w", err)
 	}
 	info.AppDocumentsPath = appDocsPath
 
 	// -- APP CACHE PATH
 	appCachePath := filepath.Join(homeDir, "Library", "Caches")
 	if _, err := os.Stat(appDocsPath); os.IsNotExist(err) {
-		return info, fmt.Errorf("platform.Get: AppCachePath err %w", err)
+		return info, fmt.Errorf("sys.Get: AppCachePath err %w", err)
 	}
 	info.AppCachePath = appCachePath
 

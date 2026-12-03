@@ -96,7 +96,8 @@ func (s *service) doAddChannel(args AddChannelArgs) int {
 	return id
 }
 
-func (s *service) Run(task Task) TaskInfo {
+func (s *service) Run(task Task, options ...Option) TaskInfo {
+	opts := buildOptions(options...)
 	// Required will be applied to everything wrapped by
 	// the required; if the required is wrapped in something,
 	// the parent gets lost. This is sorta weird, and points
@@ -105,7 +106,7 @@ func (s *service) Run(task Task) TaskInfo {
 	if r, ok := getTask[*requiredTask](task); ok {
 		s.required = append(s.required, r)
 	}
-	info := TaskInfo{Cancel: &sync.Cancel{}}
+	info := TaskInfo{Cancel: opts.cancel}
 	channel := s.channels[0]
 	channel.c <- RunningTask{task: task,
 		cancel: sync.Cancelers(info.Cancel, channel.canceler),
@@ -113,10 +114,12 @@ func (s *service) Run(task Task) TaskInfo {
 	return info
 }
 
-func (s *service) RunOn(task Task, workerGroup int) TaskInfo {
+func (s *service) RunOn(task Task, workerGroup int, options ...Option) TaskInfo {
 	if workerGroup < 0 || workerGroup >= len(s.channels) {
-		return s.Run(task)
+		return s.Run(task, options...)
 	}
+
+	opts := buildOptions(options...)
 
 	// Required will be applied to everything wrapped by
 	// the required; if the required is wrapped in something,
@@ -126,7 +129,7 @@ func (s *service) RunOn(task Task, workerGroup int) TaskInfo {
 	if r, ok := getTask[*requiredTask](task); ok {
 		s.required = append(s.required, r)
 	}
-	info := TaskInfo{Cancel: &sync.Cancel{}}
+	info := TaskInfo{Cancel: opts.cancel}
 	channel := s.channels[workerGroup]
 	channel.c <- RunningTask{task: task,
 		cancel: sync.Cancelers(info.Cancel, channel.canceler),
