@@ -84,8 +84,8 @@ func (s *service) doAddChannel(args AddChannelArgs) int {
 			if args.SharedRemoteData != nil {
 				data = append(data, args.SharedRemoteData)
 			}
-			if args.ThreadRemoteData != nil {
-				if td := args.ThreadRemoteData(); td != nil {
+			for _, tdfn := range args.ThreadRemoteData {
+				if td := tdfn(); td != nil {
 					data = append(data, td)
 				}
 			}

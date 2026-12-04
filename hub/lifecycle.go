@@ -23,6 +23,21 @@ type OpenArgs struct {
 	Settings       cfg.Settings
 	GlobalSettings cfg.Settings
 	Services       Services
+	// Callbacks are ways for clients to hook into the internal
+	// build process of a building service. Any service that
+	// supports a callback will provide functions for installing
+	// the callbacks into the list.
+	Callbacks []any
+}
+
+func (a OpenArgs) GetCallback[T any]() (T, bool) {
+	for _, _cb := range a.Callbacks {
+		if cb, ok := _cb.(T); ok {
+			return cb, true
+		}
+	}
+	var t T
+	return t, false
 }
 
 // Closing is called prior to Close(), so any services
@@ -53,7 +68,7 @@ var WaitingErr = fmt.Errorf("Waiting")
 // open services. Repeatedly walk the list opening
 // whomever doesn't return an error. Stop when all
 // services are opened or we only get errors.
-func open(settings, globalSettings cfg.Settings, a *_services) (*_services, error) {
+func open(settings, globalSettings cfg.Settings, a *_services, callbacks []any) (*_services, error) {
 	b := newServices()
 	var lastErr error
 	lastSize := len(a.all) + 1
@@ -65,6 +80,7 @@ func open(settings, globalSettings cfg.Settings, a *_services) (*_services, erro
 				args := OpenArgs{Settings: settings.Subset(k),
 					GlobalSettings: globalSettings,
 					Services:       b,
+					Callbacks:      callbacks,
 				}
 				if err := opener.Open(args); err == nil {
 					a.moveTo(k, b)

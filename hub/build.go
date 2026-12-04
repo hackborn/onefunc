@@ -2,6 +2,8 @@ package hub
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sync/atomic"
 
 	"github.com/hackborn/onefunc/cfg"
@@ -13,6 +15,11 @@ type BuildArgs struct {
 	// been created from the config files. Clients can use
 	// a step to add or modify services.
 	Steps []BuildStepFunc
+	// Callbacks are ways for clients to hook into the internal
+	// build process of a building service. Any service that
+	// supports a callback will provide functions for installing
+	// the callbacks into the list.
+	Callbacks []any
 }
 
 func (a BuildArgs) AppendStep(stepFn BuildStepFunc) BuildArgs {
@@ -20,8 +27,13 @@ func (a BuildArgs) AppendStep(stepFn BuildStepFunc) BuildArgs {
 	return a
 }
 
-// Build read the services config from the settings,
-// opens them and returns the services.
+func (a BuildArgs) AppendCallback(cb any) BuildArgs {
+	a.Callbacks = append(a.Callbacks, cb)
+	return a
+}
+
+// Build reads the services config from the settings,
+// constructs them, opens them and returns the services.
 //
 // Example supplied settings source file:
 //
@@ -75,7 +87,7 @@ func Build(args BuildArgs, settings cfg.Settings) (Services, error) {
 	}
 
 	// Open the services
-	ready, err := open(settings, args.GlobalSettings, waiting)
+	ready, err := open(settings, args.GlobalSettings, waiting, args.Callbacks)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +115,8 @@ func runSteps(args BuildArgs, s *_services) error {
 func verifyMissing(s *_services, missing []string) error {
 	for _, name := range missing {
 		if _, ok := s.get(name); !ok {
-			return fmt.Errorf("No service named %v", name)
+			names := slices.Collect(maps.Keys(s.all))
+			return fmt.Errorf("No service named %v (have %v)", name, names)
 		}
 	}
 	return nil

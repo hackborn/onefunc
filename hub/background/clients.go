@@ -25,7 +25,7 @@ type AddChannelArgs struct {
 	// The same data is supplied to all worker threads in the channel.
 	SharedRemoteData any
 	// ThreadRemoteData is used to create new data for each thread.
-	ThreadRemoteData func() any
+	ThreadRemoteData []func() any
 	// LocalData will be available from LocalArgs.Get.
 	LocalData any
 	// By default a single thread is added, but clients can request more.

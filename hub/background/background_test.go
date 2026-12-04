@@ -174,7 +174,7 @@ type childTask struct {
 }
 
 func (t *childTask) Remote(args RemoteArgs) {
-	if count := args.Get[Count](); count != nil {
+	if count, ok := args.Get[*Count](); ok {
 		t.remoteValue = count.value
 	}
 }

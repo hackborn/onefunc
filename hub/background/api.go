@@ -79,14 +79,15 @@ func (a RemoteArgs) Stream(t Task) {
 	}
 }
 
-// Get answers the data type, or nil if none.
-func (a RemoteArgs) Get[T any]() *T {
+// Get answers the data type, or empty if none.
+func (a RemoteArgs) Get[T any]() (T, bool) {
 	for _, _d := range a.data {
-		if d, ok := _d.(*T); ok {
-			return d
+		if d, ok := _d.(T); ok {
+			return d, true
 		}
 	}
-	return nil
+	var t T
+	return t, false
 }
 
 type LocalArgs struct {
