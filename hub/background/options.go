@@ -15,10 +15,21 @@ func WithCancel(c *sync.Cancel) Option {
 	}
 }
 
+// WithGroup allows clients to run tasks on a selected
+// worker or collection of workers. Channels must be
+// created at startup by clients.
+func WithGroup(id int) Option {
+	return func(b *options) {
+		b.group = id
+	}
+}
+
 func buildOptions(all ...Option) options {
 	opt := options{}
 	for _, o := range all {
-		o(&opt)
+		if o != nil {
+			o(&opt)
+		}
 	}
 	if opt.cancel == nil {
 		opt.cancel = &sync.Cancel{}
@@ -29,4 +40,7 @@ func buildOptions(all ...Option) options {
 type options struct {
 	// cancel is always valid, if one isn't supplied it will be created.
 	cancel *sync.Cancel
+	// group is the group of workers to run the task on. 0 is the default,
+	// otherwise clients need to configure available channels.
+	group int
 }

@@ -33,18 +33,16 @@ func Required(t Task) Task {
 // service is installed during the init, then the service can be
 // configured via settings, i.e.:
 //
-//	"services": {
-//	  "background": {
-//	    "channels": {
-//	      "a": {"workers": 5}
-//	    }
-//	  }
-//	}
+//		"services": {
+//		  "background": {
+//	     "workers": 4, // Or leave blank for the default number of default workers
+//		    "channels": {
+//		      "a": {"workers": 5}
+//		    }
+//		  }
+//		}
 type Service interface {
 	Run(Task, ...Option) TaskInfo
-	// Run on a specific group, as defined by the settings.
-	// If the group doesn't exist then run on the default 0 group.
-	RunOn(t Task, workerGroup int, options ...Option) TaskInfo
 
 	// Channel returns the workerGroup for the name, or -1 if
 	// no channel has the name.

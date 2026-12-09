@@ -115,29 +115,9 @@ func (s *service) Run(task Task, options ...Option) TaskInfo {
 	}
 	info := TaskInfo{Cancel: opts.cancel}
 	channel := s.channels[0]
-	channel.c <- RunningTask{task: task,
-		cancel: sync.Cancelers(info.Cancel, channel.canceler),
+	if opts.group > 0 && opts.group < len(s.channels) {
+		channel = s.channels[opts.group]
 	}
-	return info
-}
-
-func (s *service) RunOn(task Task, workerGroup int, options ...Option) TaskInfo {
-	if workerGroup < 0 || workerGroup >= len(s.channels) {
-		return s.Run(task, options...)
-	}
-
-	opts := buildOptions(options...)
-
-	// Required will be applied to everything wrapped by
-	// the required; if the required is wrapped in something,
-	// the parent gets lost. This is sorta weird, and points
-	// to required being a flag, but that also has issues to
-	// unwind, since required tracks state.
-	if r, ok := getTask[*requiredTask](task); ok {
-		s.required = append(s.required, r)
-	}
-	info := TaskInfo{Cancel: opts.cancel}
-	channel := s.channels[workerGroup]
 	channel.c <- RunningTask{task: task,
 		cancel: sync.Cancelers(info.Cancel, channel.canceler),
 	}

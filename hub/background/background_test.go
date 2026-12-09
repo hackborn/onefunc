@@ -108,7 +108,7 @@ func runChannelTask(s *service, t Task) {
 	count := Count{value: 22}
 	args := AddChannelArgs{SharedRemoteData: &count}
 	id := s.doAddChannel(args)
-	s.RunOn(t, id)
+	s.Run(t, WithGroup(id))
 }
 
 // ---------------------------------------------------------
