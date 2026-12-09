@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 
@@ -169,6 +170,52 @@ func getC_1(s Settings) error {
 func getC_2(s Settings) error {
 	// Check that the iterating correctly idenfies the end.
 	return getA_int("c/c", s)
+}
+
+// ---------------------------------------------------------
+// TEST-ALL...
+
+// TestAllKeys tests getting the keys via All.
+func TestAllKeys(t *testing.T) {
+	f := func(fix, path string, want string) {
+		t.Helper()
+
+		s, err := NewSettings(WithString(fix))
+		oferrors.Panic(err)
+		have := []string{}
+		for k, _ := range s.All(path) {
+			have = append(have, k)
+		}
+		slices.Sort(have)
+		wantS, haveS := fmt.Sprint(want), fmt.Sprint(have)
+		if haveS != wantS {
+			t.Fatalf("Have\n\t%v\nbut want\n\t%v", haveS, wantS)
+		}
+	}
+	// Note that results will be sorted.
+	f(fixture1, "", "[all]")
+	f(fixture1, "all", "[a b]")
+}
+
+// TestAllValues tests getting the values via All.
+func TestAllValues(t *testing.T) {
+	f := func(fix, path string, want string) {
+		t.Helper()
+
+		s, err := NewSettings(WithString(fix))
+		oferrors.Panic(err)
+		have := []string{}
+		for _, v := range s.All(path) {
+			have = append(have, v.Sprint(WithNoFormatting()))
+		}
+		slices.Sort(have)
+		wantS, haveS := fmt.Sprint(want), fmt.Sprint(have)
+		if haveS != wantS {
+			t.Fatalf("Have\n\t%v\nbut want\n\t%v", haveS, wantS)
+		}
+	}
+	// Note that results will be sorted.
+	f(fixture1, "all", `[{"size":2} {"size":3}]`)
 }
 
 // ---------------------------------------------------------
@@ -449,3 +496,13 @@ const (
 
 //go:embed testdata/*
 var dataFs embed.FS
+
+// ---------------------------------------------------------
+// FIXTURES
+
+const fixture1 = `{
+"all": {
+  "a": {"size": 2},
+  "b": {"size": 3}
+}
+}`

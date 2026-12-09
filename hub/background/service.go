@@ -15,8 +15,14 @@ func newService(settings cfg.Settings) *service {
 		runTaskFn:     defaultRunLocalFunc,
 	}
 	s.streamingFn = s.pushStreaming
-	workers := 4
-	s.doAddChannel(AddChannelArgs{count: workers})
+	for name, v := range settings.All("channels") {
+		workers := v.MustInt64("workers", 0)
+		s.doAddChannel(AddChannelArgs{Name: name, count: int(workers)})
+	}
+	if len(s.channels) < 1 {
+		s.doAddChannel(AddChannelArgs{count: defaultWorkerCount})
+	}
+
 	if settings.MustBool("debug/log", false) {
 		timer := &debugTimer{}
 		s.startUpdateFn = timer.startUpdate
@@ -71,13 +77,14 @@ func (s *service) Closing(hub.Services) {
 
 func (s *service) doAddChannel(args AddChannelArgs) int {
 	id := len(s.channels)
-	c := channel{c: make(chan RunningTask, 512),
+	count := max(minWorkerCount, min(maxWorkerCount, args.count))
+	c := channel{name: args.Name,
+		c:         make(chan RunningTask, 512),
+		count:     count,
 		localArgs: args.LocalData,
 	}
 	c.closer = NewChannelCloser[RunningTask](c.c)
 	s.channels = append(s.channels, c)
-	count := max(1, args.count)
-	count = min(8, count)
 	for range count {
 		s.wg.Go(func() {
 			data := []any{}
@@ -135,6 +142,15 @@ func (s *service) RunOn(task Task, workerGroup int, options ...Option) TaskInfo 
 		cancel: sync.Cancelers(info.Cancel, channel.canceler),
 	}
 	return info
+}
+
+func (s *service) Channel(name string) int {
+	for i, c := range s.channels {
+		if c.name == name {
+			return i
+		}
+	}
+	return -1
 }
 
 func (s *service) Update() {
@@ -246,12 +262,16 @@ func (s *service) popStreaming(replace []RunningTask) []RunningTask {
 // CHANNELS
 
 type channel struct {
-	c chan RunningTask
+	name string
+	c    chan RunningTask
 	// TODO: I think this isn't actually used? I don't think
 	// it makes it to the actual localargs?
 	localArgs any
 	closer    Closer
 	canceler  sync.Canceler
+
+	// count is the number of requested workers. Only used by the tests.
+	count int
 }
 
 // ---------------------------------------------------------
@@ -269,3 +289,10 @@ func (w *closeCanceler) IsCancelled() bool {
 // STREAMING
 
 type taskHandlerFunc func(RunningTask)
+
+// ---------------------------------------------------------
+// CONST and VAR
+
+const minWorkerCount = 1
+const maxWorkerCount = 20
+const defaultWorkerCount = 4

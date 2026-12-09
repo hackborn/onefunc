@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"iter"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,21 +35,6 @@ func NewSettings(opts ...Option) (Settings, error) {
 		}
 	}
 	return s, eb.Err
-}
-
-// SaveSettings saves the settings as JSON to the path.
-// It will remove any private keys.
-func SaveSettings(path string, s Settings) error {
-	b, err := s.asJson()
-	if err != nil {
-		return err
-	}
-	err = os.WriteFile(path, b, 0644)
-	return err
-}
-
-func WriteJson(s Settings) ([]byte, error) {
-	return s.asJson()
 }
 
 // Get answers the typed value at the given path.
@@ -230,6 +214,8 @@ func (s Settings) Subset(path string) Settings {
 // lockedSubset answers a subset of the settings tree based on
 // walking down the path. The path can have components
 // separated with "/".
+// TODO: Should an empty path just return myself?
+// TODO: Update to nonallocating iterator and decide above.
 func (s Settings) lockedSubset(path string) Settings {
 	p := strings.Split(path, "/")
 	if len(p) < 1 {
@@ -279,6 +265,34 @@ func (s Settings) Length(path string) int {
 	return 0
 }
 
+// All iterates elements found at the path. The first value
+// is the name, the second is the item found.
+func (s Settings) All(path string) iter.Seq2[string, Settings] {
+	var sub Settings
+	// TODO: Maybe path shoukd do this.
+	if path == "" {
+		sub = s
+	} else {
+		sub = s.Subset(path)
+	}
+	return func(yield func(string, Settings) bool) {
+		valueS := Settings{}
+		empty := make(map[string]any)
+		for k, v := range sub.t {
+			switch value := v.(type) {
+			case map[string]any:
+				valueS.t = value
+			default:
+				empty[""] = value
+				valueS.t = empty
+			}
+			if !yield(k, valueS) {
+				return
+			}
+		}
+	}
+}
+
 // AllKeys iterates all keys at the top level.
 func (s Settings) AllKeys() iter.Seq[string] {
 	return func(yield func(string) bool) {
@@ -295,10 +309,24 @@ func (s Settings) asJson() ([]byte, error) {
 	return b, err
 }
 
-func (s Settings) Print() {
-	if d, err := json.MarshalIndent(s.t, "", "  "); err == nil {
-		fmt.Println(string(d))
+func (s Settings) Print(opts ...PrintOption) {
+	fmt.Println(s.Sprint(opts...))
+}
+
+// This should be String but I used that already.
+func (s Settings) Sprint(opts ...PrintOption) string {
+	options := buildPrintOptions(opts...)
+	var err error
+	var d []byte
+	if options.noFormatting {
+		d, err = json.Marshal(s.t)
+	} else {
+		d, err = json.MarshalIndent(s.t, "", "  ")
 	}
+	if err != nil {
+		return err.Error()
+	}
+	return string(d)
 }
 
 type getFlatTypeFunc[T any] func(s Settings, path string) (T, bool)

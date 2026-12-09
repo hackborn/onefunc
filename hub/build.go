@@ -53,7 +53,7 @@ func Build(args BuildArgs, settings cfg.Settings) (Services, error) {
 	// build steps, so check for missing services, and only error
 	// if they are still missing after the build steps.
 	missing := []string{}
-	for name := range settings.AllKeys() {
+	for name, sub := range settings.All("") {
 		if !hasFactory(name) {
 			missing = append(missing, name)
 			continue
@@ -62,7 +62,7 @@ func Build(args BuildArgs, settings cfg.Settings) (Services, error) {
 		if err != nil {
 			return nil, err
 		}
-		service, err := fac.newService(args, settings.Subset(name))
+		service, err := fac.newService(args, sub)
 		if err != nil {
 			return nil, fmt.Errorf("factory %v: %w", name, err)
 		}

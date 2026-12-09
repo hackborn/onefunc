@@ -9,9 +9,9 @@ import (
 )
 
 // Run will run the task in the background.
-func Run(all hub.Services, task Task) (TaskInfo, error) {
+func Run(all hub.Services, task Task, options ...Option) (TaskInfo, error) {
 	if s, err := hub.Get[*service](all, ServiceName); err == nil {
-		return s.Run(task), nil
+		return s.Run(task, options...), nil
 	} else {
 		return TaskInfo{}, fmt.Errorf("No "+ServiceName+" service: %w", err)
 	}
@@ -29,11 +29,26 @@ func Required(t Task) Task {
 	return &requiredTask{task: t}
 }
 
+// Service handles running tasks on worker threads. A factory for the
+// service is installed during the init, then the service can be
+// configured via settings, i.e.:
+//
+//	"services": {
+//	  "background": {
+//	    "channels": {
+//	      "a": {"workers": 5}
+//	    }
+//	  }
+//	}
 type Service interface {
 	Run(Task, ...Option) TaskInfo
 	// Run on a specific group, as defined by the settings.
 	// If the group doesn't exist then run on the default 0 group.
 	RunOn(t Task, workerGroup int, options ...Option) TaskInfo
+
+	// Channel returns the workerGroup for the name, or -1 if
+	// no channel has the name.
+	Channel(name string) int
 }
 
 // Task defines a single background task.

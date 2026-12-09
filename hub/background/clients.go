@@ -21,6 +21,8 @@ type OpenerService interface {
 }
 
 type AddChannelArgs struct {
+	// Optional: A name used to look up the channel ID.
+	Name string
 	// RemoteData will be available from RemoteArgs.Get.
 	// The same data is supplied to all worker threads in the channel.
 	SharedRemoteData any

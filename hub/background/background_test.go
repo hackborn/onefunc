@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hackborn/onefunc/cfg"
+	oferrors "github.com/hackborn/onefunc/errors"
 	"github.com/hackborn/onefunc/sync"
 )
 
@@ -46,10 +47,14 @@ func runTestGetTask[T any](t *testing.T, task Task) {
 // TestRun starts a service, sends it a task, shuts down
 // the service, and checks if the task is successful.
 func TestRun(t *testing.T) {
-	f := func(task runTask, startFn startRunTask) {
+	f := func(settings string, task runTask, startFn startRunTask) {
 		t.Helper()
 
-		s := newService(newSettings())
+		globalSettings := newSettings(settings)
+		s := newService(globalSettings.Subset("services/background"))
+		if ss, ok := task.(serviceSetter); ok {
+			ss.setService(s)
+		}
 		if startFn != nil {
 			startFn(s, task)
 		} else {
@@ -67,14 +72,17 @@ func TestRun(t *testing.T) {
 			//			t.FailNow()
 		}
 	}
-	f(&basicRunTask{}, nil)
+	f("", &basicRunTask{}, nil)
 	// If you look at the cancel task you'll see that it only
 	// verifies that the local won't get called on cancel,
 	// not remote. Also it seems like the test can't really
 	// fail, but still makes sure things are working.
-	f(&cancelRunTask{}, startAndCancelTask)
-	f(&streamingRunTask{neededCount: 5}, nil)
-	f(&childTask{wantValue: 22}, runChannelTask)
+	f("", &cancelRunTask{}, startAndCancelTask)
+	f("", &streamingRunTask{neededCount: 5}, nil)
+	f("", &childTask{wantValue: 22}, runChannelTask)
+	f(settingsNamedChannel1, &namedChannelRunTask{want: "a", wantCount: 1}, nil)
+	f(settingsNamedChannel2, &namedChannelRunTask{want: "a", wantCount: 5}, nil)
+	f(settingsNamedChannelUnnamed, &namedChannelRunTask{want: "", wantCount: 5}, nil)
 }
 
 // ---------------------------------------------------------
@@ -109,6 +117,10 @@ type runTask interface {
 
 type cancellableSetter interface {
 	setCancel(*sync.Cancel)
+}
+
+type serviceSetter interface {
+	setService(Service)
 }
 
 type basicRunTask struct {
@@ -222,6 +234,44 @@ func (t *streamingCounter) Local(LocalArgs) {
 	}
 }
 
+type namedChannelRunTask struct {
+	want       string
+	wantCount  int
+	hasChannel bool
+	hasCount   bool
+	service    Service
+}
+
+func (t *namedChannelRunTask) setService(service Service) {
+	t.service = service
+}
+
+func (t *namedChannelRunTask) Remote(RemoteArgs) {}
+
+func (t *namedChannelRunTask) Local(LocalArgs) {
+	if t.service != nil {
+		if wg := t.service.Channel(t.want); wg >= 0 {
+			t.hasChannel = true
+		}
+		if c := channelCount(t.service, t.want); c == t.wantCount {
+			t.hasCount = true
+		}
+	}
+}
+
+func (t *namedChannelRunTask) Error() error {
+	if t.service == nil {
+		return fmt.Errorf("Missing service")
+	}
+	if t.hasChannel == false {
+		return fmt.Errorf("Missing channel \"%v\"", t.want)
+	}
+	if t.hasCount == false {
+		return fmt.Errorf("Missing channel count \"%v\"", t.wantCount)
+	}
+	return nil
+}
+
 // ---------------------------------------------------------
 // TASK-ARGS
 
@@ -233,7 +283,7 @@ type Count struct {
 // WAITING
 
 // doUntil will repeatedly run fn until it returns nil,
-// unless dur is reach, at which point it will return
+// unless dur is reached, at which point it will return
 // the last error.
 func doUntil(dur time.Duration, fn func() error) error {
 	t := time.Now().Add(dur)
@@ -247,9 +297,63 @@ func doUntil(dur time.Duration, fn func() error) error {
 }
 
 // ---------------------------------------------------------
+// EXTENSIONS
+
+func channelCount(_s Service, name string) int {
+	if s, ok := _s.(*service); ok {
+		for _, c := range s.channels {
+			if c.name == name {
+				return c.count
+			}
+		}
+	}
+	return -1
+}
+
+// ---------------------------------------------------------
 // BOILERPLATE
 
-func newSettings() cfg.Settings {
-	s, _ := cfg.NewSettings()
+func newSettings(json string) cfg.Settings {
+	var s cfg.Settings
+	if json == "" {
+		s, _ = cfg.NewSettings()
+	} else {
+		s2, err := cfg.NewSettings(cfg.WithString(json))
+		oferrors.Panic(err)
+		s = s2
+	}
 	return s
 }
+
+// ---------------------------------------------------------
+// FIXTURES
+
+const settingsNamedChannel1 = `{
+  "services": {
+  	"background": {
+   	  "channels": {
+      	"a": {}
+       }
+    }
+  }
+}`
+
+const settingsNamedChannel2 = `{
+  "services": {
+  	"background": {
+   	  "channels": {
+      	"a": {"workers": 5}
+       }
+    }
+  }
+}`
+
+const settingsNamedChannelUnnamed = `{
+  "services": {
+  	"background": {
+   	  "channels": {
+      	"": {"workers": 5}
+       }
+    }
+  }
+}`

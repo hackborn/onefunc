@@ -42,7 +42,7 @@ func TestBuildFinished(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Missing service: %v %v", testServiceName, err)
 	}
-	if ts.value != removedServiceValue{
+	if ts.value != removedServiceValue {
 		t.Fatalf("Built but value is %v and want %v", ts.value, removedServiceValue)
 	}
 }
@@ -106,8 +106,8 @@ func initFactories() {
 	fac.OnNewServiceFn = func(args OnNewServiceArgs) {
 		if s, ok := args.Service.(*testService); ok {
 			if s.value == doAddseValue {
-			args.SetService(testAddedServiceName, &testAddedService{s: s})
-			args.SetService(testRemovedServiceName, &testRemovedService{s: s})
+				args.SetService(testAddedServiceName, &testAddedService{s: s})
+				args.SetService(testRemovedServiceName, &testRemovedService{s: s})
 			}
 		}
 	}
