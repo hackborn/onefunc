@@ -15,12 +15,12 @@ func newService(settings cfg.Settings) *service {
 		runTaskFn:     defaultRunLocalFunc,
 	}
 	s.streamingFn = s.pushStreaming
+	// Default 0-block
+	s.doAddChannel(AddChannelArgs{count: int(settings.MustInt64("workers", defaultWorkerCount))})
+	// Named channels
 	for name, v := range settings.All("channels") {
 		workers := v.MustInt64("workers", 0)
 		s.doAddChannel(AddChannelArgs{Name: name, count: int(workers)})
-	}
-	if len(s.channels) < 1 {
-		s.doAddChannel(AddChannelArgs{count: defaultWorkerCount})
 	}
 
 	if settings.MustBool("debug/log", false) {

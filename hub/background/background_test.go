@@ -80,9 +80,16 @@ func TestRun(t *testing.T) {
 	f("", &cancelRunTask{}, startAndCancelTask)
 	f("", &streamingRunTask{neededCount: 5}, nil)
 	f("", &childTask{wantValue: 22}, runChannelTask)
-	f(settingsNamedChannel1, &namedChannelRunTask{want: "a", wantCount: 1}, nil)
-	f(settingsNamedChannel2, &namedChannelRunTask{want: "a", wantCount: 5}, nil)
-	f(settingsNamedChannelUnnamed, &namedChannelRunTask{want: "", wantCount: 5}, nil)
+
+	f(settings1, &namedChannelRunTask{want: "", wantCount: defaultWorkerCount}, nil)
+	f(settings2, &namedChannelRunTask{want: "", wantCount: 2}, nil)
+	f(settings3, &namedChannelRunTask{want: "", wantCount: defaultWorkerCount}, nil)
+	f(settings3, &namedChannelRunTask{want: "a", wantCount: 1}, nil)
+	f(settings4, &namedChannelRunTask{want: "", wantCount: 5}, nil)
+	f(settings4, &namedChannelRunTask{want: "a", wantCount: 1}, nil)
+	f(settings5, &namedChannelRunTask{want: "a", wantCount: 5}, nil)
+	f(settings6, &namedChannelRunTask{want: "a", wantCount: 2}, nil)
+	f(settings6, &namedChannelRunTask{want: "b", wantCount: 3}, nil)
 }
 
 // ---------------------------------------------------------
@@ -328,7 +335,22 @@ func newSettings(json string) cfg.Settings {
 // ---------------------------------------------------------
 // FIXTURES
 
-const settingsNamedChannel1 = `{
+const settings1 = `{
+  "services": {
+  	"background": {
+    }
+  }
+}`
+
+const settings2 = `{
+  "services": {
+  	"background": {
+      "workers": 2
+    }
+  }
+}`
+
+const settings3 = `{
   "services": {
   	"background": {
    	  "channels": {
@@ -338,11 +360,33 @@ const settingsNamedChannel1 = `{
   }
 }`
 
-const settingsNamedChannel2 = `{
+const settings4 = `{
+  "services": {
+  	"background": {
+      "workers": 5,
+   	  "channels": {
+      	"a": {}
+       }
+    }
+  }
+}`
+
+const settings5 = `{
   "services": {
   	"background": {
    	  "channels": {
       	"a": {"workers": 5}
+       }
+    }
+  }
+}`
+
+const settings6 = `{
+  "services": {
+  	"background": {
+   	  "channels": {
+      	"a": {"workers": 2},
+      	"b": {"workers": 3}
        }
     }
   }
