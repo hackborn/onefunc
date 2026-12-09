@@ -3,6 +3,8 @@ package background
 import (
 	"fmt"
 	"sync/atomic"
+
+	"github.com/hackborn/onefunc/hub"
 )
 
 // This file provides a menchanism for clients to add their own
@@ -32,6 +34,19 @@ type AddChannelArgs struct {
 	LocalData any
 	// By default a single thread is added, but clients can request more.
 	count int
+}
+
+// AddChannelStep can be used by clients to add a channel to the background Service.
+func AddChannelStep(chanargs AddChannelArgs) hub.BuildStepFunc {
+	return func(stepargs hub.StepArgs) error {
+		bgCfg, err := hub.Get[OpenerService](stepargs.Services, OpenerName)
+		if err != nil {
+			return hub.WaitingErr
+		}
+
+		bgCfg.AddChannel(chanargs)
+		return nil
+	}
 }
 
 // ConfigService is only available during the build stage. It lets
