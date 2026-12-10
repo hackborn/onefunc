@@ -1,11 +1,8 @@
 package sys
 
-// Keys available for get and set.
+// Available keys.
 const (
 	AppPath          = "apppath"
 	AppDocumentsPath = "appdocpath"
 	AppCachePath     = "appcachepath"
-	HardwareModel    = "hw_model"
-	Dpi              = "dpi"
-	Scale            = "scale"
 )

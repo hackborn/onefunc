@@ -1,16 +1,16 @@
 package sys
 
 import (
-	"fmt"
 	"os"
 	"testing"
-)
 
-// This code exists mostly to help development, much of
-// what it accesses is device-dependent.
+	oferrors "github.com/hackborn/onefunc/errors"
+	"github.com/hackborn/onefunc/syscgo"
+)
 
 func TestMain(m *testing.M) {
 	Set(SetAppName("test"))
+	syscgo.Set(syscgo.SetAppName("test"))
 
 	code := m.Run()
 	os.Exit(code)
@@ -18,17 +18,40 @@ func TestMain(m *testing.M) {
 
 // ---------------------------------------------------------
 // TEST-GET
-func TestGet(t *testing.T) {
+
+func _TestGet(t *testing.T) {
 	f := func(key string, want string) {
 		t.Helper()
 
-		info, err := Get(key)
-		if err != nil {
-			panic(err)
+		have, err := GetString(key)
+		oferrors.Panic(err)
+
+		if want != have {
+			t.Fatalf("Have \"%v\" but want \"%v\"", have, want)
 		}
-		fmt.Println(info)
-		// t.Fatalf("no")
 	}
 
-	f(HardwareModel, "not a real test")
+	f(AppPath, "not a real test")
+}
+
+// ---------------------------------------------------------
+// TEST-AGAINST-SYSCGO
+
+func TestAgainstSyscgo(t *testing.T) {
+	f := func(key string) {
+		t.Helper()
+
+		have, err := GetString(key)
+		oferrors.Panic(err)
+		want, err := syscgo.GetString(key)
+		oferrors.Panic(err)
+
+		if want != have {
+			t.Fatalf("Have \"%v\" but want \"%v\"", have, want)
+		}
+	}
+
+	f(AppPath)
+	f(AppDocumentsPath)
+	f(AppCachePath)
 }

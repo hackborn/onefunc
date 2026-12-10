@@ -22,8 +22,6 @@ func GetString(key string) (string, error) {
 		return info.AppDocumentsPath, nil
 	case AppCachePath:
 		return info.AppCachePath, nil
-	case HardwareModel:
-		return info.HardwareModel, nil
 	default:
 		return "", fmt.Errorf("Unknown key: \"%v\"", key)
 	}

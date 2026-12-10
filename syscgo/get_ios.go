@@ -1,6 +1,6 @@
 //go:build ios
 
-package sys
+package syscgo
 
 /*
 #cgo CFLAGS: -x objective-c
