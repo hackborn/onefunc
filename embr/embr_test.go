@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	oferrors "github.com/hackborn/onefunc/errors"
+	"github.com/hackborn/onefunc/math/geo"
 )
 
 // go test . -golden
@@ -39,6 +40,21 @@ func drawImage(t *testing.T, name string, width, height int, layers ...LayerFx) 
 	saveImage(filepath.Join("testdata", "draw_"+name+".png"), img)
 }
 
+func TestDrawCircle(t *testing.T) {
+	w, h := 100, 100
+	drawImage(t, "circle", w, h, &circle{})
+}
+
+func TestDrawCircle2(t *testing.T) {
+	w, h := 100, 100
+	//	drawImage(t, "circle2", w, h, &circle{}, &circle1{})
+	//	drawImage(t, "circle2", w, h, &circle1{}, &circle2{})
+	drawImage(t, "circle2", w, h, &circle2{})
+}
+
+// ---------------------------------------------------------
+// CIRCLES
+
 type circle struct {
 	distance *Distance
 }
@@ -57,9 +73,40 @@ func (c *circle) Pixel(PixelArgs) color.NRGBA {
 	}
 }
 
-func TestDrawCircle(t *testing.T) {
-	w, h := 100, 100
-	drawImage(t, "circle", w, h, &circle{})
+type circle1 struct {
+	distance *distance1Type
+}
+
+func (c *circle1) Setup(args LayerSetupArgs) error {
+	c.distance = args.MustData(&distance1)
+	return nil
+}
+
+func (c *circle1) Pixel(PixelArgs) color.NRGBA {
+	if c.distance.Distance < c.distance.MaxDistance {
+		a := uint8(c.distance.Aa * 255)
+		return color.NRGBA{R: 0, G: 0, B: 0, A: a}
+	} else {
+		return color.NRGBA{R: 0, G: 0, B: 0, A: 0}
+	}
+}
+
+type circle2 struct {
+	distance *distance2Type
+}
+
+func (c *circle2) Setup(args LayerSetupArgs) error {
+	c.distance = args.MustData(&distance2)
+	return nil
+}
+
+func (c *circle2) Pixel(PixelArgs) color.NRGBA {
+	if c.distance.Distance < c.distance.MaxDistance {
+		a := uint8(c.distance.Aa * 255)
+		return color.NRGBA{R: 0, G: 0, B: 0, A: a}
+	} else {
+		return color.NRGBA{R: 0, G: 0, B: 0, A: 0}
+	}
 }
 
 // ---------------------------------------------------------
@@ -72,3 +119,14 @@ func saveImage(filename string, img image.Image) {
 	err = png.Encode(f, img)
 	oferrors.Panic(err)
 }
+
+// ---------------------------------------------------------
+// FIXTURES
+
+type distance1Type = Distance
+
+var distance1 = distance1Type{Offset: geo.PtF{X: -30}}
+
+type distance2Type = Distance
+
+var distance2 = distance2Type{Offset: geo.PtF{X: 30}}

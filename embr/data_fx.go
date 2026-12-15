@@ -36,6 +36,7 @@ type Distance struct {
 	// 1 if inside.
 	Aa          float64
 	MaxDistance float64
+	Offset      geo.PtF
 	center      geo.PtF
 	w, h        int
 }
@@ -46,6 +47,7 @@ func (a *Distance) Setup(setup DataSetupArgs) {
 	maxX := geo.PtF{X: 0, Y: a.center.Y}.Dist(a.center)
 	maxY := geo.PtF{X: a.center.X, Y: 0}.Dist(a.center)
 	a.MaxDistance = min(maxX, maxY)
+	a.center = a.center.Add(a.Offset)
 }
 
 func (a *Distance) Step(step StepArgs) {
