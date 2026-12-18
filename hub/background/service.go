@@ -9,7 +9,8 @@ import (
 )
 
 func newService(settings cfg.Settings) *service {
-	s := &service{l: &sync.Mutex{},
+	s := &service{closed: &sync.Cancel{},
+		l:             &sync.Mutex{},
 		startUpdateFn: defaultUpdateFunc,
 		endUpdateFn:   defaultUpdateFunc,
 		runTaskFn:     defaultRunLocalFunc,
@@ -36,6 +37,7 @@ type service struct {
 	// There is always a channel 0, and it is always the
 	// main channel.
 	channels     []channel
+	closed       *sync.Cancel
 	wg           sync.WaitGroup
 	required     []*requiredTask
 	localHandled []RunningTask
@@ -68,6 +70,7 @@ type service struct {
 // Closing shuts down before the official Close(), because
 // other services might rely on the background service.
 func (s *service) Closing(hub.Services) {
+	s.closed.Cancel()
 	for _, channel := range s.channels {
 		channel.closer.Close()
 	}
@@ -114,12 +117,18 @@ func (s *service) Run(task Task, options ...Option) TaskInfo {
 		s.required = append(s.required, r)
 	}
 	info := TaskInfo{Cancel: opts.cancel}
-	channel := s.channels[0]
-	if opts.group > 0 && opts.group < len(s.channels) {
-		channel = s.channels[opts.group]
-	}
-	channel.c <- RunningTask{task: task,
-		cancel: sync.Cancelers(info.Cancel, channel.canceler),
+	if opts.group == PrivateThread {
+		s.wg.Go(func() {
+			s.privateLoop(task, sync.Cancelers(info.Cancel, s.closed))
+		})
+	} else {
+		channel := s.channels[0]
+		if opts.group > 0 && opts.group < len(s.channels) {
+			channel = s.channels[opts.group]
+		}
+		channel.c <- RunningTask{task: task,
+			cancel: sync.Cancelers(info.Cancel, channel.canceler),
+		}
 	}
 	return info
 }
@@ -201,6 +210,22 @@ func (s *service) loop(c <-chan RunningTask, closer Closer, remoteData []any) {
 
 		if closer.IsClosed() {
 			return
+		}
+	}
+}
+
+func (s *service) privateLoop(task Task, cancel sync.Canceler) {
+	args := RemoteArgs{streamingFn: s.streamingFn,
+		cancel: cancel,
+	}
+
+	task.Remote(args)
+	if !cancel.IsCancelled() {
+		if s.runLocalFn == nil {
+			rt := RunningTask{task, cancel}
+			s.pushHandled(rt)
+		} else {
+			s.runLocalFn(task, s.localArgs)
 		}
 	}
 }

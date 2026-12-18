@@ -47,7 +47,7 @@ func runTestGetTask[T any](t *testing.T, task Task) {
 // TestRun starts a service, sends it a task, shuts down
 // the service, and checks if the task is successful.
 func TestRun(t *testing.T) {
-	f := func(settings string, task runTask, startFn startRunTask) {
+	f := func(settings string, task runTask, startFn startRunTask, opts ...Option) {
 		t.Helper()
 
 		globalSettings := newSettings(settings)
@@ -58,7 +58,7 @@ func TestRun(t *testing.T) {
 		if startFn != nil {
 			startFn(s, task)
 		} else {
-			s.Run(task)
+			s.Run(task, opts...)
 		}
 		doUntil(time.Millisecond*100, func() error {
 			s.Update()
@@ -68,8 +68,6 @@ func TestRun(t *testing.T) {
 
 		if haveErr := task.Error(); haveErr != nil {
 			t.Fatalf("err: %v", haveErr)
-		} else {
-			//			t.FailNow()
 		}
 	}
 	f("", &basicRunTask{}, nil)
@@ -80,6 +78,7 @@ func TestRun(t *testing.T) {
 	f("", &cancelRunTask{}, startAndCancelTask)
 	f("", &streamingRunTask{neededCount: 5}, nil)
 	f("", &childTask{wantValue: 22}, runChannelTask)
+	f("", &basicRunTask{}, nil, WithGroup(PrivateThread))
 
 	f(settings1, &namedChannelRunTask{want: "", wantCount: defaultWorkerCount}, nil)
 	f(settings2, &namedChannelRunTask{want: "", wantCount: 2}, nil)

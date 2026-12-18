@@ -2,6 +2,7 @@ package hub
 
 import (
 	"flag"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -65,6 +66,56 @@ func TestBuildAndGet(t *testing.T) {
 	if ts.value != want {
 		t.Fatalf("Built but value is %v and want %v", ts.value, want)
 	}
+}
+
+// ---------------------------------------------------------
+// TEST-LITE
+
+func TestLite(t *testing.T) {
+	liteFunc(t, 10, func() int { return 10 })
+	liteFunc(t, &ld{s: "a"}, func() *ld { return &ld{s: "a"} })
+	liteFunc(t, 10, func() int { return 10 }, func() int { return 11 })
+	liteFunc(t, &ld{s: "a"}, func() *ld { return &ld{s: "a"} }, func() *ld { return &ld{s: "b"} })
+	liteFunc(t, 10, func() int { return 10 }, nil)
+	liteFunc(t, &ld{s: "a"}, func() *ld { return &ld{s: "a"} }, nil)
+	liteFunc(t, nil, ifMissingNothing)
+}
+
+func liteFunc[V any](t *testing.T, want V, ifMissings ...func() V) {
+	t.Helper()
+
+	lite := NewLite()
+	haves := []V{}
+	for _, ifMissing := range ifMissings {
+		haves = append(haves, lite.Get(ifMissing))
+	}
+	for _, have := range haves {
+		haveS, wantS := fmt.Sprint(have), fmt.Sprint(want)
+		if haveS != wantS {
+			// Printing this is unnecessary but I just wanted to
+			// extra check on some data.
+			full := "["
+			for i, h2 := range haves {
+				if i != 0 {
+					full += ", "
+				}
+				full += fmt.Sprint(h2)
+			}
+			full += "]"
+			t.Fatalf("Have %v but want %v\n\tall haves: %v", have, want, full)
+		}
+	}
+}
+
+type ld struct {
+	s string
+}
+
+type nothing interface {
+}
+
+func ifMissingNothing() nothing {
+	return nil
 }
 
 // ---------------------------------------------------------

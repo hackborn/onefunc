@@ -18,11 +18,16 @@ func WithCancel(c *sync.Cancel) Option {
 // WithGroup allows clients to run tasks on a selected
 // worker or collection of workers. Channels must be
 // created at startup by clients.
+// You can also supply a value of PrivateThread and
+// the task will run in its own thread which ends on
+// task completion.
 func WithGroup(id int) Option {
 	return func(b *options) {
 		b.group = id
 	}
 }
+
+const PrivateThread int = -1
 
 func buildOptions(all ...Option) options {
 	opt := options{}
