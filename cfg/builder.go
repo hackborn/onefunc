@@ -58,7 +58,7 @@ func mergeKeys(left, right tree) tree {
 }
 
 // Setter is a simplified version of Builder. Builder is
-// designed to give raw access to the settings, but idelly
+// designed to give raw access to the settings, but ideally
 // that is unnecessary. However I'm sure there are things
 // relying on it by this point.
 type Setter struct {

@@ -1,7 +1,7 @@
 package sys
 
 // Set platform properties. This should be done once, at
-// at app startup or in an init.
+// app startup or in an init.
 func Set(keys ...any) {
 	for _, key := range keys {
 		switch k := key.(type) {
@@ -11,7 +11,7 @@ func Set(keys ...any) {
 	}
 }
 
-// SetAppName sets the global application name. They return
+// SetAppName sets the global application name. The return
 // value is a parameter for Set().
 func SetAppName(name string) any {
 	return _setAppName{name: name}

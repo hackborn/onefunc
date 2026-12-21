@@ -358,37 +358,36 @@ func TestSlices(t *testing.T) {
 // ---------------------------------------------------------
 // TEST-STRING
 func TestString(t *testing.T) {
-	table := []struct {
-		opts    []Option
-		subset  string
-		path    string
-		want    string
-		wantErr error
-	}{
-		{nil, "", "", missingString, nil},
-		{[]Option{WithFS(dataFs, "testdata/a.json")}, "", "a", "anna", nil},
-		{[]Option{WithFS(dataFs, "testdata/b.json")}, "", "a", "ava", nil},
-		{[]Option{WithFS(dataFs, "testdata/[{a-b}].json")}, "", "a", "ava", nil},
-		{[]Option{WithEnv(EnvPattern("CFG_TESTDATA_*"))}, "", "CFG_TESTDATA_A", "ant", nil},
-		{[]Option{WithEnv(EnvPrefix("CFG_TESTDATA_"))}, "", "A", "ant", nil},
-		// Strings in an object in an array
-		{[]Option{WithFS(dataFs, "testdata/c.json")}, "array1/0", "a", "b", nil},
-		{[]Option{WithFS(dataFs, "testdata/c.json")}, "array1/1", "a", missingString, nil},
-		{[]Option{WithFS(dataFs, "testdata/c.json")}, "array1/1", "c", "d", nil},
-		{[]Option{WithFS(dataFs, "testdata/c.json")}, "array1/2", "a", "b", nil},
-	}
-	for i, v := range table {
-		s, haveErr := NewSettings(v.opts...)
-		if v.subset != "" {
-			s = s.Subset(v.subset)
+	f := func(opts []Option, subset, path, want string) {
+		t.Helper()
+
+		s, err := NewSettings(opts...)
+		oferrors.Panic(err)
+		if subset != "" {
+			s = s.Subset(subset)
 		}
-		have := s.MustString(v.path, missingString)
-		if err := jacl.RunErr(haveErr, v.wantErr); err != nil {
-			t.Fatalf("TestString %v %v", i, err.Error())
-		} else if have != v.want {
-			t.Fatalf("TestString %v has \"%v\" but wants \"%v\"", i, have, v.want)
+		have := s.MustString(path, missingString)
+		if have != want {
+			t.Fatalf("Has \"%v\" but wants \"%v\"", have, want)
 		}
 	}
+	f(nil, "", "", missingString)
+	f([]Option{withFile("a")}, "", "a", "anna")
+	f([]Option{withFile("b")}, "", "a", "ava")
+	f([]Option{withFile("[{a-b}]")}, "", "a", "ava")
+	f([]Option{WithEnv(EnvPattern("CFG_TESTDATA_*"))}, "", "CFG_TESTDATA_A", "ant")
+	f([]Option{WithEnv(EnvPrefix("CFG_TESTDATA_"))}, "", "A", "ant")
+	// Strings in an object in an array
+	f([]Option{withFile("c")}, "array1/0", "a", "b")
+	f([]Option{withFile("c")}, "array1/1", "a", missingString)
+	f([]Option{withFile("c")}, "array1/1", "c", "d")
+	f([]Option{withFile("c")}, "array1/2", "a", "b")
+	f([]Option{withFile("c")}, "", "list/a", "a")
+	f([]Option{withFile("c")}, "", "list/none", missingString)
+}
+
+func withFile(name string) Option {
+	return WithFS(dataFs, fmt.Sprintf("testdata/%v.json", name))
 }
 
 // ---------------------------------------------------------

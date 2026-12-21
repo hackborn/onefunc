@@ -37,7 +37,7 @@ func get(keys ...string) (Info, error) {
 func makeAppDataPath() (Info, error) {
 	info := Info{}
 	if appName == "" {
-		return info, fmt.Errorf("sys.Get: Missing app name, must first Set(SetAppName)")
+		return info, fmt.Errorf("sys.Get: Missing app name, must first SetAppName()")
 	}
 	homeDir, err := os.UserHomeDir()
 	if err != nil {

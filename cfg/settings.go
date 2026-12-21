@@ -60,6 +60,9 @@ func (s Settings) MustGet[T any](path string) T {
 }
 
 // String answers the string value at the given path.
+// Can also be used to verify an item is in an array.
+// If path ends on an element of a string slice, it will
+// return that element and true.
 func (s Settings) String(path string) (string, bool) {
 	return getType(s, path, leafString)
 }
@@ -123,6 +126,8 @@ func (s Settings) treeKeys() []string {
 
 // ContainsString answers true if path resolves to a string slice
 // and the slice contains item.
+// NOTE: This is deprecated. You can now just use String() to
+// verify if a string is an element in a string slice.
 func (s Settings) ContainsString(path, item string) bool {
 	var cur any = s.t
 	for parent := range strings.SplitSeq(path, "/") {
@@ -448,7 +453,6 @@ func leafSlice(s Settings, p string) ([]any, bool) {
 		case []any:
 			return v2, true
 		default:
-			fmt.Printf("returning default on type %t\n", v2)
 			return nil, false
 		}
 	}
@@ -465,6 +469,17 @@ func leafString(s Settings, p string) (string, bool) {
 			return v2, true
 		default:
 			return "", false
+		}
+	} else if s.sliceKey != "" {
+		// Special case, we're following a path that ends
+		// in an element in a string slice, and I want to
+		// verify that p is in that slice.
+		if vs, ok := (s.t[s.sliceKey]).([]any); ok {
+			for _, _item := range vs {
+				if item, ok2 := _item.(string); ok2 && item == p {
+					return item, true
+				}
+			}
 		}
 	}
 	return "", false

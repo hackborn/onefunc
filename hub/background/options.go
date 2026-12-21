@@ -27,6 +27,9 @@ func WithGroup(id int) Option {
 	}
 }
 
+// Convenience
+var WithPrivate = WithGroup(PrivateThread)
+
 const PrivateThread int = -1
 
 func buildOptions(all ...Option) options {
