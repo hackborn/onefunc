@@ -17,9 +17,9 @@ func TestMain(m *testing.M) {
 }
 
 // ---------------------------------------------------------
-// TEST-GET
+// TEST-GET-STRING
 
-func _TestGet(t *testing.T) {
+func _TestGetString(t *testing.T) {
 	f := func(key string, want string) {
 		t.Helper()
 
@@ -31,7 +31,8 @@ func _TestGet(t *testing.T) {
 		}
 	}
 
-	f(AppPath, "not a real test")
+	// Obviously this is machine dependent, is there a reasonable way to test this?
+	f(UserDocumentsPath, "/Users/spaceblack/Documents")
 }
 
 // ---------------------------------------------------------

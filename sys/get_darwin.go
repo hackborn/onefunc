@@ -3,6 +3,7 @@
 package sys
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -27,6 +28,10 @@ func get(keys ...string) (Info, error) {
 			paths, err := appDataPathFn()
 			errs = append(errs, err)
 			info.AppCachePath = paths.AppCachePath
+		case UserDocumentsPath:
+			paths, err := appDataPathFn()
+			errs = append(errs, err)
+			info.UserDocumentsPath = paths.UserDocumentsPath
 		default:
 			errs = append(errs, fmt.Errorf("sys.Get: Unknown key \"%v\"", key))
 		}
@@ -40,16 +45,13 @@ func makeAppDataPath() (Info, error) {
 		return info, fmt.Errorf("sys.Get: Missing app name, must first SetAppName()")
 	}
 	homeDir, err := os.UserHomeDir()
-	if err != nil {
+	cfgDir, err2 := os.UserConfigDir()
+	if err = cmp.Or(err, err2); err != nil {
 		return info, fmt.Errorf("sys.Get: %w", err)
 	}
 
 	// -- APP PATH
-	appPath := filepath.Join(homeDir, "Library", "Application Support", appName)
-	err = os.Mkdir(appPath, 0700)
-	if err != nil && !os.IsExist(err) {
-		return info, fmt.Errorf("sys.Get: %w", err)
-	}
+	appPath := filepath.Join(cfgDir, appName)
 	info.AppPath = appPath
 
 	// -- APP DOCUMENTS PATH
@@ -58,13 +60,12 @@ func makeAppDataPath() (Info, error) {
 	info.AppDocumentsPath = appPath
 
 	// -- APP CACHE PATH
-	// TODO: This is just made-up, clients might want it somewhere else.
-	appCachePath := filepath.Join(homeDir, "Library", "Application Support", appName, "cache")
-	err = os.Mkdir(appCachePath, 0700)
-	if err != nil && !os.IsExist(err) {
-		return info, fmt.Errorf("sys.Get: %w", err)
-	}
+	// TODO: There is an actual os.UserCacheDir, use that.
+	appCachePath := filepath.Join(cfgDir, appName, "cache")
 	info.AppCachePath = appCachePath
+
+	// -- USER DOCUMENTS PATH
+	info.UserDocumentsPath = filepath.Join(homeDir, "Documents")
 
 	return info, nil
 }

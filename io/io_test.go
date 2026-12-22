@@ -9,9 +9,11 @@ import (
 	"testing"
 
 	oferrors "github.com/hackborn/onefunc/errors"
+	"github.com/hackborn/onefunc/sys"
 )
 
 func TestMain(m *testing.M) {
+	sys.Set(sys.SetAppName("test"))
 	code := m.Run()
 	os.Exit(code)
 }
@@ -51,6 +53,28 @@ func TestAll(t *testing.T) {
 	f("iter", skipFileNamed("testdata/iter"), "/b.txt", "/c.txt", "/dir", "/dir/a.txt")
 	f("iter", SkipDir("testdata/iter/dir"), "/b.txt", "/c.txt")
 	f("iter", skipFileNamed("testdata/iter/b.txt"), "/c.txt", "/dir", "/dir/a.txt")
+}
+
+// ---------------------------------------------------------
+// TEST-EXPAND
+
+func TestExpand(t *testing.T) {
+	f := func(path, want string, opts ...ExpandOption) {
+		t.Helper()
+
+		have, err := Expand(path, opts...)
+		oferrors.Panic(err)
+
+		if have != want {
+			t.Fatalf("Have \"%v\" but want \"%v\"", have, want)
+		}
+	}
+
+	f("a", "a")
+	f("a/b", "a/c", ExpandVars(false, "b", "c"))
+	f("a/b", "1/2", ExpandVars(false, "a", "1", "b", "2"))
+	f("A/B", "A/c", ExpandVars(false, "b", "c"))
+	f("a/PrettyBird", "a/C", ExpandVars(false, "prettybird", "C"))
 }
 
 // ---------------------------------------------------------
@@ -113,24 +137,6 @@ func skipFileNamed(n string) IterOption {
 		}
 		return nil
 	}
-}
-
-// ---------------------------------------------------------
-// TEST-EXPAND-PATH
-
-func TestExpandPath(t *testing.T) {
-	f := func(path, want string) {
-		t.Helper()
-
-		have, haveErr := ExpandPath(path)
-		if haveErr != nil {
-			t.Fatalf("TestExpandPath has err %v", haveErr)
-		} else if have != want {
-			t.Fatalf("TestExpandPath wants %v but has %v", want, have)
-		}
-	}
-
-	f("termy", "termy")
 }
 
 // ---------------------------------------------------------

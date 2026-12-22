@@ -22,6 +22,8 @@ func GetString(key string) (string, error) {
 		return info.AppDocumentsPath, nil
 	case AppCachePath:
 		return info.AppCachePath, nil
+	case UserDocumentsPath:
+		return info.UserDocumentsPath, nil
 	default:
 		return "", fmt.Errorf("Unknown key: \"%v\"", key)
 	}
@@ -36,6 +38,10 @@ type Info struct {
 	// Path to application user data folder. Uses filepath separator.
 	// Hardcoded on some platforms, generated on others.
 	AppDocumentsPath string
+
+	// Path to user data folder. Uses filepath separator.
+	// Hardcoded on some platforms, generated on others.
+	UserDocumentsPath string
 
 	// Path to application cache folder. Uses filepath separator.
 	// Hardcoded on some platforms, generated on others.
