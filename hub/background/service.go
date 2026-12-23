@@ -127,7 +127,7 @@ func (s *service) Run(task Task, options ...Option) TaskInfo {
 			channel = s.channels[opts.group]
 		}
 		channel.c <- RunningTask{task: task,
-			cancel: sync.Cancelers(info.Cancel, channel.canceler),
+			cancel: sync.Cancelers(info.Cancel, channel.canceler, s.closed),
 		}
 	}
 	return info
